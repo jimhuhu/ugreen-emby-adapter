@@ -5,7 +5,7 @@
 > 实测环境：绿联 NAS（aarch64）、UGREEN Video Center v1.1.0、Symedia v2.0.0.1-beta、Docker 29.x / compose v5。
 > 依赖影视中心未公开的内部接口（`/var/ugreen/video_serv.sock` 与 `media_lib/*`），其他型号/固件版本可能不同，按第 7 节自检确认。
 >
-> 项目仓库：<https://github.com/jimhuhu/ugreen-emby-adapter>（更新、问题反馈、预构建镜像见 Releases）
+> 项目仓库：<https://github.com/jimhuhu/ugreen-emby-adapter>（更新、问题反馈、预构建镜像见 Releases）｜ 相关文章：<https://zsbj.top/1024.html>
 > 免责声明：个人开源项目，与绿联（UGREEN）官方无关、未获授权或认可，依赖非公开接口且可能随固件更新失效，使用风险自负，详见 README。
 
 ---

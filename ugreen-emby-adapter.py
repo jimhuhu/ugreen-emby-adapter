@@ -2,24 +2,32 @@
 # -*- coding: utf-8 -*-
 """UGREEN Video Center Emby adapter.
 
-Sits in front of the UGREEN Video Center Emby-compatible API (port 5443) and
-fills in the handful of Emby endpoints that Symedia's Emby client relies on
-but UGREEN does not implement:
+Sits in front of the UGREEN Video Center Emby-compatible API (https, port 5443)
+and fills in the Emby endpoints that Symedia / MoviePilot rely on but UGREEN
+does not implement (upstream exposes only ~31 routes):
 
-  GET  /emby/Users                        -> synthetic user list
+  GET  /emby/Users, /emby/Users/Query, /emby/Users/Me, /emby/Users/Public
   GET  /emby/Items?...                    -> /emby/Users/{uid}/Items?...
   GET  /emby/Items/{id}                   -> /emby/Users/{uid}/Items/{id}
-  GET  /emby/Library/SelectableMediaFolders -> built from Users/{uid}/Views
-  GET  /emby/Library/VirtualFolders      -> built from Users/{uid}/Views
-  GET  /emby/System/Info/Public          -> derived from /emby/System/Info
-  POST /emby/Library/Refresh (and friends) -> logged, answered 204 (UGREEN has
-                                             no Emby-side scan trigger)
+  GET  /emby/Users/{uid}/Items/Latest     -> merged & sorted across libraries
+  GET  /emby/Library/VirtualFolders, /emby/Library/VirtualFolders/Query
+  GET  /emby/Library/SelectableMediaFolders
+  GET  /emby/System/Info/Public           -> derived from /emby/System/Info
+  GET/POST /emby/Users/{uid}/Items/{item}/UserData
+                                          (Played -> PlayedItems, position ->
+                                           Sessions/Playing/Progress)
+  POST /emby/Library/Refresh, /emby/Items/media-lib-{N}/Refresh
+                                          -> real scan via video_serv.sock
+  everything else                         -> transparently proxied upstream
 
-Everything else is transparently proxied to the upstream.
+Built-in pages (LAN only, no auth):
+  /setup    first-run wizard (active when config is missing / incomplete)
+  /ui       dashboard: overview, libraries, scan buttons, recent logs
+  /ugreen/scan, /ugreen/scan/status       direct scan helpers
 
 The adapter keeps its own Emby AccessToken (obtained via AuthenticateByName
-using the credentials in the config file) and refreshes it on HTTP 401, so the
-caller's api_key never has to be updated when the token expires.
+using the credentials in the config file) and re-logins on HTTP 401. Clients
+can put any non-empty api_key; user_id is auto-detected from login response.
 """
 
 import datetime
@@ -934,7 +942,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length) if length else None
 
-        # ---- built-in management UI (loopback only) ----
+        # ---- built-in management UI (LAN, no auth) ----
         if method == "GET" and path in ("/", "/ui"):
             return self._send(200, UI_HTML.encode("utf-8"), "text/html; charset=utf-8")
         if path == "/setup" or path.startswith("/setup/"):

@@ -6,6 +6,7 @@
 - 预构建镜像（amd64 + arm64 双架构 tar）：[Releases](https://github.com/jimhuhu/ugreen-emby-adapter/releases/latest)
 - **部署与使用教程（带界面截图）**：[`tutorial/部署与使用教程.md`](tutorial/部署与使用教程.md) ｜ [`tutorial/部署与使用教程.html`](tutorial/部署与使用教程.html)
 - 详细部署步骤 / 排查表：[`DEPLOY.md`](DEPLOY.md)
+- 相关文章（博客）：<https://zsbj.top/1024.html>
 
 ## 它解决什么问题
 
