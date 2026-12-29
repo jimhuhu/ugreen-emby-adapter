@@ -1,0 +1,97 @@
+# ============================================================================
+# ugreen-emby-adapter · Docker Compose
+# ----------------------------------------------------------------------------
+# 用途：在绿联影视中心（5443 的 Emby 兼容层）前面补一层 Emby 适配，让
+#       Symedia / MoviePilot 能当普通 Emby 服务器接入（含触发真实扫描）。
+#
+# 部署形态（当前文件）：只把 python:3.11-alpine 当运行时，程序本体从本目录
+# 挂载进容器（./:/app）；改完程序文件后 `docker compose up -d` 重建即可生效。
+#
+# 首次部署：目录里没有 ugreen-emby-adapter.json 时，容器启动后自动进入
+#   引导模式，浏览器打开 http://<NAS_IP>:8097/setup 填影视中心账号密码，
+#   保存后进程自动重启进入正常模式。
+#
+# 常用命令（在模块目录内，例如 /volume1/docker/ugreen-emby-adapter）：
+#   sudo docker compose up -d              # 启动 / 改完代码或配置后重建
+#   sudo docker compose restart            # 只重启
+#   sudo docker compose ps                 # 看状态
+#   sudo docker logs --tail 50 ugreen-emby-adapter
+#   sudo docker compose down               # 停止并删除容器
+# ============================================================================
+
+services:
+  ugreen-emby-adapter:
+    # 基础镜像：官方 Python 3.11 Alpine（程序只用标准库，无第三方依赖）。
+    # 想改用自建的预构建镜像（dist/ugreen-emby-adapter-1.0.0-multiarch.tar.gz），
+    # 见文件末尾注释的「镜像模式」写法（或 DEPLOY.md §11）。
+    image: python:3.11-alpine
+
+    # 容器名，固定用它方便 docker logs / docker ps 过滤。
+    container_name: ugreen-emby-adapter
+
+    # host 网络：容器既要访问宿主机回环 127.0.0.1:5443（影视中心 Emby 兼容层），
+    # 又要在 0.0.0.0:8097 对局域网提供 Emby 接口与管理页 /ui。
+    network_mode: host
+
+    # 除非手动停止（docker compose stop/down），容器退出或 NAS 重启后自动拉起。
+    restart: unless-stopped
+
+    # 以 root 运行：触发扫描要直连 /var/ugreen/video_serv.sock（仅 root 可访问）。
+    user: "0:0"
+
+    working_dir: /app
+
+    volumes:
+      # 模块目录整体挂到 /app（读写）：容器内就是 /app/ugreen-emby-adapter.py、
+      # /app/ugreen-emby-adapter.json、/app/logs/。
+      # ./ 指本 compose 文件所在目录 → 整个模块目录放哪个路径都能跑。
+      - ./:/app
+
+      # 影视中心内部服务目录（含 video_serv.sock，仅 root 可读），系统路径没法并入模块目录。
+      # 整目录挂载（不单挂 socket 文件）：socket 重建后 inode 变化也不会失联。
+      - /var/ugreen:/var/ugreen
+
+    environment:
+      # 日志实时刷到 docker logs，不缓冲输出。
+      PYTHONUNBUFFERED: "1"
+
+      # 配置文件路径：引导页保存时写这里；文件不存在（或缺账号密码）时启动自动进入 /setup 引导模式。
+      UGREEN_EMBY_ADAPTER_CONFIG: /app/ugreen-emby-adapter.json
+
+      # 适配器自己的日志文件（目录不存在会自动创建；时间戳固定北京时间 UTC+8）。
+      UGREEN_EMBY_ADAPTER_LOG: /app/logs/ugreen-emby-adapter.log
+
+    # 容器入口：直接跑挂载进来的主程序（Python 3.11 标准库，无依赖安装步骤）。
+    command: ["python3", "/app/ugreen-emby-adapter.py"]
+
+    # docker logs（容器 stdout/stderr）轮转：最多 3 个 × 5MB，防止占满磁盘。
+    # 注意：适配器自身日志是上面 UGREEN_EMBY_ADAPTER_LOG 那个文件，不在此处轮转。
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+# ============================================================================
+# 镜像模式（可选）——把上面的 services 段整体替换成下面这段即可
+# 前提：已 `docker load -i dist/ugreen-emby-adapter-1.0.0-multiarch.tar.gz` 并按
+#       机器架构 docker tag 成 ugreen-emby-adapter:1.0.0（ARM 用 :1.0.0-arm64，
+#       x86 用 :1.0.0-amd64，详见 DEPLOY.md §11）。
+# 区别：程序在镜像内 /opt/ugreen-emby-adapter/，配置与日志在 /data（挂卷），
+#       不用再挂载源码；/data 空目录（无配置）首次启动同样进 /setup 引导。
+# ----------------------------------------------------------------------------
+# services:
+#   ugreen-emby-adapter:
+#     image: ugreen-emby-adapter:1.0.0
+#     container_name: ugreen-emby-adapter
+#     network_mode: host
+#     restart: unless-stopped
+#     user: "0:0"
+#     volumes:
+#       - ./data:/data
+#       - /var/ugreen:/var/ugreen
+#     logging:
+#       driver: json-file
+#       options:
+#         max-size: "5m"
+#         max-file: "3"

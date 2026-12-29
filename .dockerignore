@@ -1,0 +1,7 @@
+logs/
+backups/
+__pycache__/
+*.md
+*.json
+*.tar
+*.tar.gz

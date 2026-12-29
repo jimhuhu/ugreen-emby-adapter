@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+logs/
+backups/
+dist/
+data/
+ugreen-emby-adapter.json
+.DS_Store
+Thumbs.db

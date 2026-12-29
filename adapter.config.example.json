@@ -1,0 +1,13 @@
+{
+  "upstream": "https://127.0.0.1:5443",
+  "username": "<影视中心媒体服务器账号，不是 UGOS 账号>",
+  "password": "<影视中心密码>",
+  "user_id": "",
+  "listen": 8097,
+  "listen_host": "0.0.0.0",
+  "verbose": false,
+  "vs_sock": "/var/ugreen/video_serv.sock",
+  "gateway_uid": "1000",
+  "gateway_username": "<UGOS 管理员用户名>",
+  "gateway_role": "admin"
+}
